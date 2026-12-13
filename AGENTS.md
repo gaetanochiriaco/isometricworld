@@ -51,6 +51,7 @@ A change for one city should touch one folder. Shared files hold code, not per-r
 | Its clips' shots, QA spots | `regions/<id>/shots.ts` | no |
 | Its painter's prompt, facades | `regions/<id>/paint.ts` | no |
 | Its OSM fixes | `regions/<id>/osm-fixes.json` | no |
+| Its guide (`effects.guide`: landmarks and quarters in a side panel) | `regions/<id>/guide.ts` | no |
 | Its hand-built landmarks | `pipeline/src/landmarks/<id>.ts` (registered in `landmarks.ts`) | one line |
 | The list of regions | `regions/index.ts` (one line each, A to Z) | one line |
 | A data source: capabilities, credit, downloads | `pipeline/src/sources/<id>.ts`, `<id>.fetch.ts`, a line in `sources/index.ts` | one line |

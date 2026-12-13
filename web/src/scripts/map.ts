@@ -15,7 +15,6 @@ import type { Clouds } from "./clouds.ts";
 import type { EdgeClouds } from "./edgeclouds.ts";
 import type { SearchItem } from "./search.ts";
 import { CAMERA, ecefToEnu, llhToEcef, llhToPixel, useRegion } from "../../../pipeline/src/camera.ts";
-import { GUIDES } from "../../../pipeline/src/guides.ts";
 import { CITIES, REGIONS, citySite } from "../../../pipeline/src/places.ts";
 declare const __TILES_ORIGIN__: string; // TILES_ORIGIN from .env, injected by astro.config.mjs
 
@@ -243,10 +242,13 @@ const effects = REGIONS[REGION]?.effects ?? {};
 // cloud shadows drifting over the map (effects.clouds; clouds.ts)
 let clouds: Clouds | null = null;
 if (effects.clouds) import("./clouds.ts").then(({ Clouds: C }) => { clouds = new C(world.enu2px); Object.assign(window as object, { __clouds: clouds }); });
-// the region's landmarks and neighbourhoods in a side panel (effects.guide; guide.ts, pipeline/src/guides.ts)
+// the region's landmarks and neighbourhoods in a side panel (effects.guide; guide.ts, regions/<id>/guide.ts): each
+// region's guide is its own chunk, loaded only here
+const GUIDES = import.meta.glob<{ default: import("../../../pipeline/src/guides.ts").Guide }>("../../../regions/*/guide.ts");
 let guide: import("./guide.ts").Guide | null = null;
-if (effects.guide && GUIDES[REGION]) import("./guide.ts").then(({ Guide }) => {
-  guide = new Guide(GUIDES[REGION], { go: goTo, project: (lat, lon, msl) => llhToPixel(lat, lon, msl + REGIONS[REGION].geoidM) });
+const guideData = GUIDES[`../../../regions/${REGION}/guide.ts`];
+if (effects.guide && guideData) Promise.all([import("./guide.ts"), guideData()]).then(([{ Guide }, { default: data }]) => {
+  guide = new Guide(data, { go: goTo, project: (lat, lon, msl) => llhToPixel(lat, lon, msl + REGIONS[REGION].geoidM) });
   viewer.addHandler("canvas-click", (e) => {
     const dpr = window.devicePixelRatio || 1, ev = e as unknown as { quick: boolean; position: { x: number; y: number }; preventDefaultAction: boolean };
     if (ev.quick && guide?.click(ev.position.x * dpr, ev.position.y * dpr, toScreen, dpr)) ev.preventDefaultAction = true;
@@ -276,7 +278,7 @@ function setEdgeClouds(on: boolean, remember: boolean) {
       const [x, y] = key.split("_").map(Number);
       return { x, y, url: `${BASE}/tiles/map/${L}/${x}/${y}.${EXT}?v=${v}` };
     });
-    edgeClouds = await E.create(tiles, (TS / DETAIL) * 2 ** (NZ - L), world.enu2px);
+    edgeClouds = await E.create(tiles, (TS / DETAIL) * 2 ** (NZ - L), world.enu2px, effects.edgeClouds === "tight");
     return SKY;
   });
   edgeCloudsLoading.then((sky) => { if (edgeCloudsOn) mapEl.style.background = sky; }, (err) => {
@@ -305,12 +307,13 @@ function loadAnimations() {
   if (animationsRequested) return;
   animationsRequested = true;
   Promise.all([
-    import("./traffic.ts"), import("./cats.ts"), import("./sky.ts"), import("./roads.ts"), import("./pigeons.ts"), import("./walkers.ts"),
+    import("./traffic.ts"), import("./cats.ts"), import("./sky.ts"), import("./roads.ts"), import("./pigeons.ts"),
     fetch(`${BASE}/data/${files.roads ?? "roads.json"}`).then((r) => (r.ok ? r.json() : [])),
     files.trains ? Promise.all([import("./trains.ts"), fetch(`${BASE}/data/${files.trains}`).then((r) => (r.ok ? r.json() : null))]) : null,
     files.airport ? Promise.all([import("./airport.ts"), fetch(`${BASE}/data/${files.airport}`).then((r) => (r.ok ? r.json() : null))]) : null,
     REGIONS[REGION]?.life?.carriages ? import("./carriages.ts") : null,
-  ]).then(([{ Traffic }, { Cats }, { Planes, Parrots, Pigeons, LightAircraft, Signs }, { decodeRoads }, { Pigeons: Pecking }, { Walkers: People }, data, rail, taxi, carriagesModule]) => {
+    REGIONS[REGION]?.life?.walkers?.length ? import("./walkers.ts") : null,
+  ]).then(([{ Traffic }, { Cats }, { Planes, Parrots, Pigeons, LightAircraft, Signs }, { decodeRoads }, { Pigeons: Pecking }, data, rail, taxi, carriagesModule, walkersModule]) => {
     const roads = decodeRoads(data, !files.trains); // no trains: exported before terrain road heights
     if (rail?.[1]) trains = new rail[0].Trains(rail[0].decodeTrains(rail[1]), world.enu2px, [Math.sin(heading), Math.cos(heading)], REGIONS[REGION].rail?.stock);
     // with the taxi network the airliners land, park and take off again; without it they fade out on the runway
@@ -324,8 +327,8 @@ function loadAnimations() {
     const life = REGIONS[REGION]?.life;
     if (roads.length) traffic = new Traffic(roads, world.enu2px, [Math.sin(heading), Math.cos(heading)], 1, { detailed: life?.vehicles === "detailed", coaches: life?.coaches });
     if (roads.length) cats = new Cats(roads, world.enu2px);
-    if (roads.length && life?.walkers?.length) // people on the pavements of the busy spots
-      walkers = new People(roads, world.enu2px, life.walkers.map((c) => ({ r: c.r, path: c.path.map(([lat, lon]) => ecefToEnu(llhToEcef(lat, lon, 0)).slice(0, 2) as [number, number]) })));
+    if (roads.length && life?.walkers?.length && walkersModule) // people on the pavements of the busy spots
+      walkers = new walkersModule.Walkers(roads, world.enu2px, life.walkers.map((c) => ({ r: c.r, path: c.path.map(([lat, lon]) => ecefToEnu(llhToEcef(lat, lon, 0)).slice(0, 2) as [number, number]) })));
     if (traffic && trains && REGIONS[REGION].rail) traffic.yieldTo(trains); // Zagreb's trams share the streets
     if (roads.length && life?.pigeons?.length) { // the paving's height: the nearest road sample's
       const ground = (x: number, y: number) => {

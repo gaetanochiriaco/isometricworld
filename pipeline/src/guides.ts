@@ -1,9 +1,9 @@
 /**
  * A region's guide (places.ts `effects.guide`; web/src/scripts/guide.ts): a side list of its landmarks and its
  * neighbourhoods as they are today, each with a card (a line about it, a credited Wikimedia Commons photo) that flies
- * the map there. Texts in every language of `langs`.
+ * the map there. Texts in every language of `langs`. A region's guide is the default export of
+ * `regions/<id>/guide.ts`, loaded by the viewer only where `effects.guide` is on (web/src/scripts/map.ts).
  */
-import { AGROPOLI } from "./guides/agropoli.ts";
 
 export type Text = Record<string, string>;
 /** A Wikimedia Commons photo, shown with its author and licence and linked to its page. */
@@ -32,8 +32,6 @@ export interface Guide {
   /** neighbourhoods and localities: the list's second tab */
   quarters: GuideItem[];
 }
-
-export const GUIDES: Record<string, Guide> = { agropoli: AGROPOLI };
 
 /** Commons photo: `path` is the upload path (a/ab/File.jpg), shown as a 960 px thumbnail unless `thumb` is false. */
 export function commons(path: string, credit: string, license: string, thumb = true): Photo {

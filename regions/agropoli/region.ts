@@ -32,7 +32,7 @@ export default defineRegion({
     credits: [
       "Map data © OpenStreetMap contributors · Edifici: Agenzia delle Entrate, cartografia catastale (CC BY 4.0)",
       "LiDAR: MASE, Piano Straordinario di Telerilevamento (CC BY 4.0) · Regione Campania, CTR 2020 (CC BY 4.0)",
-      "Terrain: Copernicus DEM © DLR, Airbus DS",
+      "Terrain: Copernicus DEM © DLR, Airbus DS · Land cover: ESA WorldCover 2021, contains modified Copernicus Sentinel data (2020–2024)",
     ],
     oneArea: true,
     detail: 2,
@@ -48,7 +48,7 @@ export default defineRegion({
     ],
     // the whole comune and the sea off it, ~3 km out, where the map edge fades
     outline: { relations: [], polygons: [OUTLINE], fadePx: 700 },
-    effects: { search: true, guide: true, edgeClouds: true },
+    effects: { search: true, guide: true, edgeClouds: "tight" },
     avif: { quality: 56, effort: 2 }, // ~8× faster encodes, same PSNR as the default (export.ts)
     // place names at their OSM positions (the guide's landmarks); drawn in this order: the first of two colliding labels stays
     labels: {
@@ -81,11 +81,14 @@ export default defineRegion({
       { text: "MASE, Piano Straordinario di Telerilevamento (CC BY 4.0)", href: "https://gn.mase.gov.it/portale/distribuzione-dati-pst" },
       { text: "Regione Campania, CTR 2020 (CC BY 4.0)", href: "https://geomaps.regione.campania.it" },
       DEM,
+      { text: "ESA WorldCover 2021 (CC BY 4.0)", href: "https://esa-worldcover.org" },
+      { text: "Copernicus Sentinel-2", href: "https://dataspace.copernicus.eu" },
     ],
     credits: [
       `Edifici: <a href="https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/consultazione-cartografia-catastale">Agenzia delle Entrate, cartografia catastale</a> (${CC_BY})`,
       `LiDAR: <a href="https://gn.mase.gov.it/portale/distribuzione-dati-pst">MASE, Piano Straordinario di Telerilevamento</a> (${CC_BY})`,
       `<a href="https://geomaps.regione.campania.it">Regione Campania, CTR 2020</a> (${CC_BY})`,
+      `Land cover: <a href="https://esa-worldcover.org">© ESA WorldCover project 2021</a> (${CC_BY}); contains modified Copernicus Sentinel data (2020–2024)`,
     ],
   },
 });

@@ -37,10 +37,9 @@ import { hedges3d } from "./gardens.ts";
 import { sheds3d } from "./allotments.ts";
 import { roadWidth } from "./roadspec.ts";
 import { greenery, osmTreeCrown } from "./greenery.ts";
-import { ARCADES, arcade, LOOKS, type MeshRef, PAINT, PLACED, type Piece, REBUILDS, type Rings, STRUCTURES, type Structure, TOPS, TOWERS, TOWN_SPOTS, UMBRELLAS, umbrellas, vault } from "./landmarks.ts";
+import { ARCADES, arcade, LOOKS, type MeshRef, PAINT, PLACED, type Piece, REBUILDS, type Rings, STRUCTURES, type Structure, TOPS, TOWERS, TOWN_SPOTS, UMBRELLAS, umbrellas } from "./landmarks.ts";
 import { balconies } from "./balconies.ts";
-import { LUNGOMARE_PALMS } from "./landmarks/agropoli-palms.ts";
-import { PALM, PieceSink, playKit, townProps } from "./townprops.ts";
+import { PALM, PieceSink, playKit, townProps, vault } from "./townprops.ts";
 import { overWater } from "./shoreline.ts";
 import { frame } from "./frame.ts";
 import { groupEnds, portal, tunnelEnds } from "./portals.ts";
@@ -624,7 +623,8 @@ if (LOD2) {
     }
   }
   const groundFeatures = join(DERIVED, name, "ground", "features.json");
-  const yardBeds: Array<{ r: P2[]; b: number[] }> = existsSync(groundFeatures) ? readJson(groundFeatures).filter((f: any) => f.k === "railbed").map((f: any) => {
+  // preset landCover: ballast patches of the rail yards (ground.ts railBeds) hold no trees
+  const yardBeds: Array<{ r: P2[]; b: number[] }> = STYLED && styleOf(region.style).landCover && existsSync(groundFeatures) ? readJson(groundFeatures).filter((f: any) => f.k === "railbed").map((f: any) => {
     const r: P2[] = f.r[0];
     return { r, b: [Math.min(...r.map((q) => q[0])), Math.min(...r.map((q) => q[1])), Math.max(...r.map((q) => q[0])), Math.max(...r.map((q) => q[1]))] };
   }) : [];
@@ -1732,12 +1732,12 @@ if (STYLED && styleOf(region.style).townProps && existsSync(join(raw, "osm-town.
   dropCrowns((p) => stands.some((r) => inside(p, r)));
   pushAll(meshes, sink.pieces().map(fromPiece));
   let palms = 0;
-  for (const [x, y, r, h] of LUNGOMARE_PALMS) {
+  for (const [x, y, r, h] of spots?.palms ?? []) {
     const tree = trees.find((t) => Math.hypot(t[0] - x, t[1] - y) < 3);
     if (tree) tree[4] = PALM; else trees.push([x, y, r, h, PALM]);
     palms++;
   }
-  console.log(`  town props: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(", ") || "none"}; ${palms} lungomare palms`);
+  console.log(`  town props: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(", ") || "none"}; ${palms} palms`);
 }
 // preset powerLines: pylons and conductors of the OSM high-voltage lines (power.ts); crowns at the pylons were
 // the surface model reading their steel
@@ -1889,9 +1889,13 @@ if (STYLED && styleOf(region.style).barriers && existsSync(join(raw, "osm-barrie
     return false;
   };
   const mapped = readJson(join(raw, "osm-barriers.json"));
-  const wetAt = overWater(readJson(join(DERIVED, name, "ground", "features.json")));
-  const dry = (el: { geometry?: Array<{ lat: number; lon: number }> }) => (el.geometry ?? []).filter((q) => { const e = toEnu(q.lon, q.lat); return wetAt([e[0], e[1]]); }).length * 2 < (el.geometry?.length ?? 1);
-  const elements = (region.sources === "campania" ? [...mapped.elements, ...ctrBarriers(bbox)] : mapped.elements).filter(dry);
+  const all = region.sources === "campania" ? [...mapped.elements, ...ctrBarriers(bbox)] : mapped.elements;
+  let elements = all;
+  if (styleOf(region.style).barriersOffWater) { // preset barriersOffWater: not the quays' walls and rails
+    const wetAt = overWater(readJson(join(DERIVED, name, "ground", "features.json")));
+    const dry = (el: { geometry?: Array<{ lat: number; lon: number }> }) => (el.geometry ?? []).filter((q) => { const e = toEnu(q.lon, q.lat); return wetAt([e[0], e[1]]); }).length * 2 < (el.geometry?.length ?? 1);
+    elements = all.filter(dry);
+  }
   const b = barriers({ elements }, (lon, lat) => { const e = toEnu(lon, lat); return [e[0], e[1]]; }, groundAt,
     (p) => p[0] >= ex[0] && p[0] <= ex[2] && p[1] >= ex[1] && p[1] <= ex[3], nearBush);
   pushAll(meshes, b.pieces.map(fromPiece));
@@ -1900,7 +1904,7 @@ if (STYLED && styleOf(region.style).barriers && existsSync(join(raw, "osm-barrie
 }
 // preset parkedCars: cars on the parking lots and bays (parking.ts; the stall lines are on the ground, ground.ts)
 if (STYLED && styleOf(region.style).parkedCars && existsSync(join(raw, "osm-parking.json"))) {
-  const layout = parkLayout(readJson(join(raw, "osm-parking.json")), (lon, lat) => { const e = toEnu(lon, lat); return [e[0], e[1]]; }, region.sources === "campania" ? 0.45 : 1);
+  const layout = parkLayout(readJson(join(raw, "osm-parking.json")), (lon, lat) => { const e = toEnu(lon, lat); return [e[0], e[1]]; }, styleOf(region.style).parkedShare);
   pushAll(meshes, parkPieces(layout, groundAt).map(fromPiece));
   console.log(`  parked cars: ${layout.cars.length}`);
 }

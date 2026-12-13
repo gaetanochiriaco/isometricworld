@@ -112,7 +112,10 @@ export type Placed = {
   model: (c: P2, base: number, ground: number) => Piece[];
 };
 export const PLACED: Placed[] = [...wieliczka.PLACED, ...agropoli.PLACED];
-export { NOT_BUILDINGS, PAVED_PARKS, vault } from "./landmarks/agropoli.ts";
+/** OSM park ways that are a paved square with a bed of green in each part (ground.ts). */
+export const PAVED_PARKS = new Set<number>([...agropoli.PAVED_PARKS]);
+/** OSM ways tagged building that are no building (a whole plot's outline; campania.ts). */
+export const NOT_BUILDINGS = new Set<string>([...agropoli.NOT_BUILDINGS]);
 /** Hand-placed spots of a region's town props (preset townProps; scene.ts). */
 export const TOWN_SPOTS: Record<string, typeof agropoli.SPOTS> = { agropoli: agropoli.SPOTS };
 

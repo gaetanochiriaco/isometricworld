@@ -83,8 +83,12 @@ export interface StylePreset {
   waterDetail: boolean;
   /** Parked cars on the parking lots and bays OSM maps (fetch.ts osm-parking.json, parking.ts), with stall lines. */
   parkedCars: boolean;
+  /** How full the parking is: the share of stalls `parkedCars` fills, times this (1: as mapped lots usually are). */
+  parkedShare: number;
   /** Fences, walls, noise barriers, guard rails and hedges OSM maps (fetch.ts osm-barriers.json, barriers.ts). */
   barriers: boolean;
+  /** `barriers` leaves out the ones mostly over the sea or on a pier (a quay's mapped walls and rails). */
+  barriersOffWater: boolean;
   /** Street lamps OSM maps (fetch.ts osm-furniture.json, props.ts), arms reaching over the nearest road. */
   streetLamps: boolean;
   /** Roofs on posts (building=roof, carport: fuel station canopies, carports, shelters), at the surface model's height. */
@@ -159,8 +163,8 @@ export interface StylePreset {
    *  darker bark and (without `trunks`) crowns stretched into ovals over a short trunk (page/renderer.ts). */
   repaint: boolean;
   /** Stuttgart's rails without the rest of `repaint`: tracks on shared gravel beds with bold rails, rail yards and
-   *  platforms beside open-air track. Implied by `repaint`; unset: as `repaint`. */
-  railLook?: boolean;
+   *  platforms beside open-air track. Implied by `repaint`. */
+  railLook: boolean;
   /** A second, realistic view (`render --real`; exported as the map, this look under P): the ground shaded as open
    *  data shows it (darker grained vegetation, khaki soil, limestone crags, a drawn sea with swell), sun shadows of
    *  this colour, ambient occlusion but no ink or paper. null: the region has one view. */
@@ -242,7 +246,9 @@ const OFF: StylePreset = {
   playgrounds: false,
   waterDetail: false,
   parkedCars: false,
+  parkedShare: 1,
   barriers: false,
+  barriersOffWater: false,
   streetLamps: false,
   roofsOnPosts: false,
   streetFurniture: false,
@@ -265,6 +271,7 @@ const OFF: StylePreset = {
   gardens: false,
   treeShadow: null,
   repaint: false,
+  railLook: false,
   realView: null,
   ink: { strength: 0.75, from: 0.35, to: 1.2, ao: 0.38 },
   roofFloor: 0,
@@ -481,7 +488,9 @@ export const STYLES = {
     playgrounds: true,
     waterDetail: true,
     parkedCars: true,
+    parkedShare: 0.45, // a seaside town out of season: lots far from full
     barriers: true,
+    barriersOffWater: true,
     streetLamps: true,
     roofsOnPosts: true,
     streetFurniture: true,

@@ -1,5 +1,5 @@
 /**
- * A region's guide (places.ts `effects.guide`, data in pipeline/src/guides.ts): a side panel listing its landmarks
+ * A region's guide (places.ts `effects.guide`, data in regions/<id>/guide.ts, types in pipeline/src/guides.ts): a side panel listing its landmarks
  * (filtered by category or by name) and its neighbourhoods, in the guide's languages. Picking one opens its card (a
  * line about it, a credited Commons photo) and flies the map there; pins mark them on the map while the panel is
  * open, and a click on a pin picks it. "G" opens and closes the panel; ?lm=<id> opens on one.

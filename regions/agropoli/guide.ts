@@ -1,11 +1,11 @@
 /**
- * Agropoli's guide (guides.ts): landmarks at their OSM centroids (ground from the PST LiDAR DTM), photos from
+ * Agropoli's guide (effects.guide; the types in pipeline/src/guides.ts): landmarks at their OSM centroids (ground from the PST LiDAR DTM), photos from
  * Wikimedia Commons; quartieri at OSM's place nodes, plus the centre, Trentova and the lungomare, which OSM maps
  * only as streets and beaches.
  */
-import { commons, type Guide } from "../guides.ts";
+import { commons, type Guide } from "../../pipeline/src/guides.ts";
 
-export const AGROPOLI: Guide = {
+export default {
   langs: ["en", "it"],
   categories: [
     { id: "history", name: { en: "History", it: "Storia" } },
@@ -129,4 +129,4 @@ export const AGROPOLI: Guide = {
     { id: "pastena", name: { en: "Pastena", it: "Pastena" }, kind: { en: "Locality", it: "Località" }, cat: [], lat: 40.33942, lon: 14.96303, msl: 40, widthM: 800 },
     { id: "conche", name: { en: "Conche", it: "Conche" }, kind: { en: "Locality", it: "Località" }, cat: [], lat: 40.3341, lon: 14.96575, msl: 60, widthM: 800 },
   ],
-};
+} satisfies Guide;

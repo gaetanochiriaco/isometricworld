@@ -412,3 +412,27 @@ export function segDist(p: P2, a: P2, b: P2) {
   return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
 }
 
+/**
+ * A curved roof over `ring` (ENU), along its longest side: walls from `z0` to `eaves` (posts only when `open`),
+ * a barrel vault rising `rise` m above them.
+ */
+export function vault(ring: P2[], z0: number, eaves: number, rise: number, open: boolean, wall: number[], roof: number[]): Piece[] {
+  let a = 0, best = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i], q = ring[(i + 1) % ring.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d > best) { best = d; a = Math.atan2(q[1] - p[1], q[0] - p[0]); }
+  }
+  const u = [Math.cos(a), Math.sin(a)], v = [-u[1], u[0]], us = ring.map((p) => p[0] * u[0] + p[1] * u[1]), vs = ring.map((p) => p[0] * v[0] + p[1] * v[1]);
+  const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+  const c: P2 = [((u0 + u1) / 2) * u[0] + ((v0 + v1) / 2) * v[0], ((u0 + u1) / 2) * u[1] + ((v0 + v1) / 2) * v[1]];
+  const L = (u1 - u0) / 2, W = (v1 - v0) / 2, sink = new PieceSink(() => z0), P = frame(c[0], c[1], z0, a), h = eaves - z0;
+  if (open) for (const f of [-L, -L / 3, L / 3, L]) for (const s of [-W, W]) box(sink.tri, P, f - 0.2, f + 0.2, s - 0.2, s + 0.2, 0, h, METAL);
+  else box(sink.tri, P, -L, L, -W, W, 0, h, wall);
+  const N = 12, arc = (k: number): [number, number] => { const t = Math.PI * (k / N); return [-Math.cos(t) * W, h + Math.sin(t) * rise]; };
+  for (let k = 0; k < N; k++) {
+    const [s0, z0k] = arc(k), [s1, z1k] = arc(k + 1);
+    sink.tri(P(-L, s0, z0k), P(L, s0, z0k), P(L, s1, z1k), roof); sink.tri(P(-L, s0, z0k), P(L, s1, z1k), P(-L, s1, z1k), roof);
+    sink.tri(P(-L, 0, h), P(-L, s0, z0k), P(-L, s1, z1k), open ? roof : wall); sink.tri(P(L, 0, h), P(L, s1, z1k), P(L, s0, z0k), open ? roof : wall);
+  }
+  return sink.pieces();
+}
