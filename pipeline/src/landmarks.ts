@@ -11,6 +11,7 @@ import * as tbilisi from "./landmarks/tbilisi.ts";
 import * as wieliczka from "./landmarks/wieliczka.ts";
 import * as munich from "./landmarks/munich.ts";
 import * as zagreb from "./landmarks/zagreb.ts";
+import * as wuerzburg from "./landmarks/wuerzburg.ts";
 import { CLAD, lathe, type P2, type Piece } from "./landmarks/shapes.ts";
 
 export { lathe, type Piece };
@@ -111,7 +112,7 @@ export type Placed = {
   replace?: number;
   model: (c: P2, base: number, ground: number) => Piece[];
 };
-export const PLACED: Placed[] = [...wieliczka.PLACED, ...agropoli.PLACED];
+export const PLACED: Placed[] = [...wieliczka.PLACED, ...agropoli.PLACED, ...wuerzburg.PLACED];
 /** OSM park ways that are a paved square with a bed of green in each part (ground.ts). */
 export const PAVED_PARKS = new Set<number>([...agropoli.PAVED_PARKS]);
 /** OSM ways tagged building that are no building (a whole plot's outline; campania.ts). */

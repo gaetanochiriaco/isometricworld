@@ -156,6 +156,8 @@ export interface Region {
   style?: StyleName | StylePreset;
   /** OSM from this Geofabrik .osm.pbf extract (osmlocal.ts) instead of the Overpass API. */
   osmExtract?: string;
+  /** Width of the map edge's fade ramp (export.ts), as a share of the default (1); Würzburg 0.3. */
+  edgeFade?: number;
   /**
    * Shape of the map (outline.ts): the union of OSM boundary relations (from `osmExtract`) plus extra
    * boxes [s, w, n, e]. Only tiles inside are fetched and rendered, and the map edge fades along its
