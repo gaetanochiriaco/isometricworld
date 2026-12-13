@@ -1001,7 +1001,7 @@ for (const el of osm.elements) {
   if (t.amenity === "fountain" && LOD2) { // nDOM reads fountain sculptures as tree crowns
     if (el.type === "node") { const q = toEnu(el.lon, el.lat); fountains.push({ at: [q[0], q[1]], t }); }
     else if (el.type === "way" && el.geometry?.length >= 4) { const ring = ringFromLonLat(el.geometry.map((q: any) => [q.lon, q.lat])); if (ring) fountains.push({ ring, t }); }
-    else if (el.type === "relation") { const outer = osmRings(el).outer[0]; if (outer?.length >= 3) fountains.push({ ring: outer, t }); }
+    else if (el.type === "relation" && STYLED && styleOf(region.style).fountains) { const outer = osmRings(el).outer[0]; if (outer?.length >= 3) fountains.push({ ring: outer, t }); }
     if (!t.building) continue;
   }
   if (el.type === "node" && t.natural === "tree") {

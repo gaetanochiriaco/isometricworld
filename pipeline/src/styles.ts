@@ -153,15 +153,28 @@ export interface StylePreset {
    *  their hue kept. Munich's mappers tagged whole quarters #4a0505 (a near-black maroon for dark red tiles). 0: as
    *  mapped (pulled 25 % towards their grey, as every hex roof colour). */
   roofFloor: number;
+  /** Stone-paved parking lots (`surface=sett`/`paving`) drawn paved, their aisles and drives not as roads; lift gates
+   *  (fetch.ts osm-parking.json, osm-furniture.json; ground.ts, props.ts liftGates). */
   pavedLots: boolean;
+  /** Moles and training walls (`landuse=mole`) as stone; crowns on them kept (ground.ts, scene.ts). */
   moles: boolean;
+  /** Archways where OSM `tunnel=building_passage` ways cross a building (fetch.ts osm-passages.json, passages.ts). */
   passages: boolean;
+  /** OSM fountains built: basin, water, a column or an obelisk by their height (the `bayern` DOM20 where untagged;
+   *  props.ts fountain); fountains mapped as relations too. */
   fountains: boolean;
+  /** OSM statues, busts and sculptures on a plinth, or on the fountain they stand in (osm-furniture.json, props.ts). */
   artworks: boolean;
+  /** `bayern`: the OSM buildings LoD2 lacks, roofs fitted to the DOM20 surface model (osm-buildings.json, bayern.ts). */
   osmBuildings: boolean;
+  /** OSM water slides: tube, posts and start tower (osm-furniture.json, props.ts). */
   waterSlides: boolean;
+  /** Whose street furniture `streetFurniture` draws: flags and bus-stop signs ("pl" Polish, "de" German; "de" also
+   *  leaves out Stolpersteine and plaques). */
   country: "pl" | "de";
+  /** Tram tracks as grooved rails in the street instead of on a ballast bed (ground.ts, page/ground.ts). */
   tramRails: boolean;
+  /** Paths, pavements, squares and courtyards in grey stone with a cobble texture (page/ground.ts enableDarkPaving). */
   darkPaving: boolean;
   /** Ink also where the surface turns (ridges, hips, roof meets wall, wall meets ground), not only at depth steps:
    *  up to this strength, as AI repaints line every edge of a house. 0: depth steps only. */
