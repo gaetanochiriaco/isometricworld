@@ -1563,6 +1563,10 @@ async function main() {
   const inradius = Math.max(...outlines.map((o) => insideDistance([o.reduce((t, p) => t + p[0], 0) / o.length, o.reduce((t, p) => t + p[1], 0) / o.length], o)));
   const fade = Math.min(1, (0.6 * inradius) / EDGE1);
   EDGE0 *= fade; EDGE1 *= fade;
+  // Region edgeFade: a narrower ramp (only where set: the same sum without it can differ in the last bit, and with it
+  // every edge tile's stamp)
+  const narrow = REGIONS[activeRegion()].edgeFade;
+  if (narrow !== undefined) EDGE1 = EDGE0 + (EDGE1 - EDGE0) * narrow;
   shape = outlinePixels();
   // areas overlap: each tile from the area it lies deepest inside (its scene has the most context around it)
   const depth = new Map<string, number>();
