@@ -11,7 +11,7 @@
  * Both are shared raw data (archived as "shared"), downloaded once.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fetchCatasto } from "../campania.ts";
 import type { FetchCtx } from "../fetchctx.ts";
@@ -63,7 +63,9 @@ async function pstSheets([s, w, n, e]: number[]) {
   const q = new URLSearchParams({ geometry: `${w},${s},${e},${n}`, geometryType: "esriGeometryEnvelope", inSR: "4326",
     spatialRel: "esriSpatialRelIntersects", outFields: "fid,tavola,contratto,regione", returnGeometry: "false", f: "json" });
   const grid = await json<{ features: Array<{ attributes: Tile }> }>(`${GRID}?${q}`);
-  const tiles = grid.features.map((f) => f.attributes).filter((t) => t.contratto).map((t) => ({ ...t, fid: String(t.fid), contratto: String(t.contratto) }));
+  // sheets without a contract (" ": the sea, never surveyed) come back as empty files
+  const tiles = grid.features.map((f) => f.attributes).filter((t) => String(t.contratto ?? "").trim())
+    .map((t) => ({ ...t, fid: String(t.fid), contratto: String(t.contratto).trim() }));
   mkdirSync(PST, { recursive: true });
   const have = new Set(readdirSync(PST));
   for (const [layer, kind] of KINDS) {
@@ -77,6 +79,7 @@ async function pstSheets([s, w, n, e]: number[]) {
         const zip = join(TMP, `${kind}-${i}-${k}.zip`);
         execFileSync("curl", ["-sSfL", "--retry", "4", "-o", zip, url]);
         execFileSync("unzip", ["-o", "-j", "-q", zip, "*.tiff", "-d", PST]);
+        for (const f of readdirSync(PST)) if (statSync(join(PST, f)).size === 0) rmSync(join(PST, f)); // no data there
         rmSync(zip);
       }
     }

@@ -13,7 +13,7 @@
  * Roofs are fitted to the LiDAR surface model (fitroof.ts) in UTM 33N, as gugik.ts does for the outlines the
  * Polish 3D models lack.
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { type Fitted, fitBuilding, type Heights } from "./fitroof.ts";
@@ -60,7 +60,7 @@ const pstCache = new Map<string, Sampler>();
 async function pst(kind: "DTM" | "DSMFirst", [s, w, n, e]: number[]): Promise<Sampler> {
   const key = `${kind} ${[s, w, n, e].join(",")}`;
   if (pstCache.has(key)) return pstCache.get(key)!;
-  const files = existsSync(PST) ? readdirSync(PST).filter((f) => f.endsWith(`_${kind}.tiff`))
+  const files = existsSync(PST) ? readdirSync(PST).filter((f) => f.endsWith(`_${kind}.tiff`) && statSync(join(PST, f)).size > 0) // an empty sheet: no data
     .sort((a, b) => Number(b.startsWith("campania_140")) - Number(a.startsWith("campania_140"))) : [];
   const sheets: Sheet[] = [];
   for (const f of files) {
