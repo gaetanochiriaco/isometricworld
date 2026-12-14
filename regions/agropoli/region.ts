@@ -39,6 +39,7 @@ export default defineRegion({
     geoidM: 47.2, // EGM2008 at Piazza Vittorio Veneto (GeographicLib GeoidEval: 47.2245 m)
     groundH: 67, // the town lies ~0–40 m above sea level, + geoid
     sources: "campania",
+    osmExtract: "https://download.geofabrik.de/europe/italy/sud-latest.osm.pbf", // the town is too big for Overpass
     look: "styled",
     style: "cilento",
     // Borgo Medievale on the promontory top: Porta Monumentale, Scaloni, the churches, the castle

@@ -78,7 +78,7 @@ const hasFiles = (dir: string) => existsSync(dir) && readdirSync(dir).length > 0
 
 /** what is deleted after an area is archived and published: the pictures and the scene (archive.ts pull --area's HEAVY) */
 const HEAVY = /^(render[^/]*|paint|cutout|fg|windows|scene|windows-replaced|paint-withdrawn|work)$/;
-const KEEP_RAW = new Set(["roads.json", "rails.json"]);
+const KEEP_RAW = new Set(["roads.json", "rails.json", ".fetched"]);
 function free(area: string) {
   let bytes = 0;
   // every area's pictures (pull --area brought the neighbours' tiles under this one)
@@ -109,7 +109,9 @@ for (const area of todo) {
   console.log(`\n━━ ${clock()}  ${area} (${todo.indexOf(area) + 1}/${todo.length})`);
   run("archive", ["pull", region, "--area", area]);
   if (!existsSync(join(RAW, "boundaries", `${region}.json`))) run("boundaries", [region]);
-  if (!existsSync(join(RAW, area, "roads.json"))) run("fetch", [area]);
+  // fetched completely (a fetch stopped halfway leaves some files: it runs again); the marker is archived with the area
+  const fetched = join(RAW, area, ".fetched");
+  if (!existsSync(fetched)) { run("fetch", [area]); writeFileSync(fetched, `${new Date().toISOString()}\n`); }
   if (!existsSync(join(DERIVED, area, "ground", "meta.json"))) run("ground", [area]);
   if (!hasFiles(join(DERIVED, area, "scene"))) run("scene", [area]);
   run("render", [area, "-j", jobs]);
