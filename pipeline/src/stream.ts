@@ -71,6 +71,7 @@ function run(script: string, args: string[], { must = true } = {}) {
 }
 const size = (dir: string): number => {
   if (!existsSync(dir)) return 0;
+  if (!statSync(dir).isDirectory()) return statSync(dir).size;
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).reduce((s, d) => s + statSync(join(d.parentPath, d.name)).size, 0);
 };
 const GB = (b: number) => `${(b / 1e9).toFixed(1)} GB`;
@@ -88,7 +89,7 @@ function free(area: string) {
     for (const d of readdirSync(dir)) if (HEAVY.test(d)) { bytes += size(join(dir, d)); rmSync(join(dir, d), { recursive: true, force: true }); }
   }
   const raw = join(RAW, area);
-  if (existsSync(raw)) for (const f of readdirSync(raw)) if (!KEEP_RAW.has(f)) { bytes += size(join(raw, f)) || statSync(join(raw, f)).size; rmSync(join(raw, f), { recursive: true, force: true }); }
+  if (existsSync(raw)) for (const f of readdirSync(raw)) if (!KEEP_RAW.has(f)) { bytes += size(join(raw, f)); rmSync(join(raw, f), { recursive: true, force: true }); }
   return bytes;
 }
 
