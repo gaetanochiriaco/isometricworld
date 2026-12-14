@@ -85,6 +85,9 @@ const MARGIN = 16; // neighbour pixels used when building each zoomed-out tile
  *  never shows), fully opaque from EDGE1 in. */
 let EDGE0 = 760, EDGE1 = EDGE0 + 1800;
 let outlines: Array<Array<[number, number]>> = [];
+/** the areas `outlines` is in the order of (all the export's areas, built here or not) */
+let outlineAreas: string[] = [];
+const outlineOf = (a: string) => outlines[outlineAreas.indexOf(a)];
 /** the region's own shape (outline.ts), if it has one: the edge follows it inside the areas */
 let shape: Array<Array<[number, number]>> | null = null;
 /** web/src/pages/index.astro #map background (#0e0f12): the edge fades into it */
@@ -926,8 +929,8 @@ async function exportCranes(areas: string[], heights: Heights) {
       for (const c of sitePlan(site).cranes) {
         const [lat, lon] = enuToLlh([c.x, c.y, 0]), g = await onGround(heights, lat, lon);
         const tx = Math.floor(g.x / CAMERA.tile), ty = Math.floor(g.y / CAMERA.tile), at: [number, number] = [(tx + 0.5) * CAMERA.tile, (ty + 0.5) * CAMERA.tile];
-        const mine = insideDistance(at, outlines[areas.indexOf(a)]);
-        if (areas.some((b, i) => b !== a && existsSync(join(DERIVED, b, "render", `${tx}_${ty}.png`)) && insideDistance(at, outlines[i]) > mine)) continue;
+        const mine = insideDistance(at, outlineOf(a));
+        if (areas.some((b) => b !== a && existsSync(join(DERIVED, b, "render", `${tx}_${ty}.png`)) && insideDistance(at, outlineOf(b)) > mine)) continue;
         // the area's features reach past the map: no crane where no tile is rendered (outside the region's outline)
         // or where the edge has faded the map more than half away
         if (!existsSync(join(DERIVED, a, "render", `${tx}_${ty}.png`)) || edgeDistance(g.x, g.y) < (EDGE0 + EDGE1) / 2) { off++; continue; }
@@ -1579,6 +1582,7 @@ async function main() {
     console.log(`  --parts: only tiles around ${SCOPE!.length} swapped building(s)`);
   }
   console.log(`  ${activeRegion()}: ${from ? `changes since ${from === pendingFile() ? "the last (unpublished) export" : "the published state"}` : "no published state: building everything"}`);
+  outlineAreas = areas;
   outlines = areas.map((a) => areaPolygon(AREAS[a].bbox));
   buildUnionEdges();
   // a small area (a test patch) would never reach full opacity: shrink the fade so EDGE1 is at most
@@ -1599,7 +1603,11 @@ async function main() {
   const real = new Map<Key, string>(); // the realistic view (render --real, preset realView): the map, the render under P
   const attributions = new Set<string>();
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const a of areas) {
+  // --partial: an area not built on this machine yet (no manifest.json; stream.ts builds a region area by area) keeps
+  // its place in the outline, the edge fade and the area list; its tiles are what is published, if anything
+  const built = PARTIAL ? areas.filter((a) => existsSync(join(DERIVED, a, "manifest.json"))) : areas;
+  if (!built.length) throw new Error(`--partial: none of ${areas.join(", ")} is built on this machine`);
+  for (const a of built) {
     const dir = join(DERIVED, a);
     const m = readJson(join(dir, "manifest.json"));
     (m.attributions as string[]).flatMap((s) => s.split(";")).map((s) => s.trim()).filter(Boolean).forEach((s) => attributions.add(s));
@@ -1620,10 +1628,11 @@ async function main() {
   }
   const mapOnly = new Map<Key, string>(); // --partial: published map tiles with neither a render nor a painting
   if (PARTIAL) {
-    const pub = published;
-    if (!pub) throw new Error("--partial: nothing published for this region yet (run a full export first)");
+    // nothing published yet (the first area of a stream): only the tiles on this machine
+    const pub = published ?? ({ layers: {}, src: {} } as unknown as NonNullable<typeof published>);
+    if (!published) console.log("  --partial: nothing published for this region yet: the tiles on this machine only");
     // roads, trains and bridge decks (drawn into painted tiles) are built for the whole region: their inputs must be here
-    const missing = areas.filter((a) => !existsSync(join(RAW, a, "roads.json")) || !existsSync(join(DERIVED, a, "ground", "meta.json")) || !existsSync(join(DERIVED, a, "height")));
+    const missing = built.filter((a) => !existsSync(join(RAW, a, "roads.json")) || !existsSync(join(DERIVED, a, "ground", "meta.json")) || !existsSync(join(DERIVED, a, "height")));
     if (missing.length) throw new Error(`--partial: ${missing.join(", ")} lack raw/<area>/roads.json, ground/ or height/ (npm run pull -- ${activeRegion()}, or fetch + ground + render)`);
     const native = (layer: string) => new Set(Object.keys(pub.layers[layer]?.hashes ?? {}).filter((id) => id.startsWith(`${NATIVE_Z}/`))
       .map((id) => { const [x, y] = parse(id.slice(`${NATIVE_Z}/`.length)); return key(Math.floor(x / SPLIT), Math.floor(y / SPLIT)); }));
@@ -1632,7 +1641,7 @@ async function main() {
       .map(([id]) => { const [x, y] = parse(id.slice(`${NATIVE_Z}/`.length)); return key(Math.floor(x / SPLIT), Math.floor(y / SPLIT)); }));
     for (const rel of Object.keys(pub.src ?? {})) {
       const m = rel.match(/^([^/]+)\/paint\/(-?\d+_-?\d+)\.png$/);
-      if (m && areas.includes(m[1])) painted.add(m[2] as Key);
+      if (m && built.includes(m[1])) painted.add(m[2] as Key);
     }
     // --drop-outside: published tiles that no longer touch the region's outline (one added or moved since) are left
     // out, as render skips them
@@ -1649,13 +1658,13 @@ async function main() {
     }
     console.log(`  --partial: ${here.photo} renders and ${here.art} paintings here, the rest (${photo.size - here.photo} rendered, ${art.size - here.art} painted tiles) as published`);
   }
-  const heights = new Heights(areas.map((a) => join(DERIVED, a, "height")));
+  const heights = new Heights(built.map((a) => join(DERIVED, a, "height")));
   lap("setup");
-  await exportRoads(areas, heights); // first: the bridge decks are drawn into the painted tiles
+  await exportRoads(built, heights); // first: the bridge decks are drawn into the painted tiles
   lap("roads");
-  await exportTrains(areas, heights);
+  await exportTrains(built, heights);
   lap("trains");
-  await exportCranes(areas, heights);
+  await exportCranes(built, heights);
   lap("cranes");
   heights.clear(); // encoding the tiles doesn't need them
   if (!process.argv.includes("--data-only")) {
@@ -1663,7 +1672,7 @@ async function main() {
     lap("map layer");
     await exportLayer("photo", photo);
     lap("photo layer");
-    const terrainU = terrainSampler(areas);
+    const terrainU = terrainSampler(built);
     await exportForeground(photo, "fg", FG_MIN_Z, { colours: new Map([...photo, ...real, ...art, ...cut]), terrainU });
     if (real.size) await exportForeground(photo, "fg-photo", FG_MIN_Z, { colours: new Map([...photo, ...art, ...cut]), terrainU });
     if (mineLevels.length) await exportMine(mineLevels);
@@ -1675,7 +1684,7 @@ async function main() {
   await exportLabels(heights);
   lap("borders");
   const effects = REGIONS[activeRegion()].effects ?? {};
-  if (effects.search) await exportSearch(areas, heights, [x0, y0, x1, y1]);
+  if (effects.search) await exportSearch(built, heights, [x0, y0, x1, y1]);
   await exportAirport(heights);
   lap("search, airport");
   const previews = await exportPreviews();

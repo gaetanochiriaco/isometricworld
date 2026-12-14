@@ -1,6 +1,7 @@
 /**
- * Open data for Campania (Italy), the inputs of regions with `sources: "campania"`. Manual downloads go to
- * data/raw/pst/extracted and data/raw/ctr2020/extracted (README "Agropoli"); the cadastre is fetched per area.
+ * Open data for Campania (Italy), the inputs of regions with `sources: "campania"`. `fetch` downloads the PST and
+ * CTR files into data/raw/pst/extracted and data/raw/ctr2020/extracted (sources/campania.fetch.ts, README "Agropoli");
+ * the cadastre is fetched per area.
  *
  *   PST LiDAR 2 m    MASE, Piano Straordinario di Telerilevamento (CC BY 4.0): DTM and DSM First GeoTIFF sheets
  *                    (WGS84 lat/lon, heights above sea level): terrain, roofs, tree crowns

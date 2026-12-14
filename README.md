@@ -210,6 +210,16 @@ npm run archive -- --tar <url> --sha256 <hex>   # stream a contributor's tar of 
   backup had no `raw/` and `ground/`) needs `npm run fetch` and `npm run ground` for each area first.
 - Same auth as publish; with an R2 access key (`R2_ACCESS_KEY_ID`) it runs 16 at a time instead of ~4 files/s.
   `ARCHIVE_BUCKET` points it elsewhere.
+- **Streaming a region** (`pipeline/src/stream.ts`): build and publish it one area at a time, with only that
+  area's pictures on the disk. For each area: `pull --area` (its files, other areas' tiles under it), `fetch` if its
+  raw data isn't there, `ground` and `scene` where missing, `render` (and `--real`), `archive` and
+  `archive --verify --only` (every local file of the area archived as it is here), `export --partial` of the whole
+  region, `publish`, then its renders, scene and raw files are deleted (not `roads.json`/`rails.json` and the small
+  files export reads). Finished areas are listed in `data/stream/<region>.json`, so a stopped run resumes.
+  ```sh
+  NODE_OPTIONS=--max-old-space-size=12288 npm run stream -- agropoli --skip agropoli-borgo -j 4
+  npm run stream -- agropoli --keep     # build, archive and publish, delete nothing
+  ```
 
 ### Contributing a city
 
@@ -570,11 +580,12 @@ Only Tel Aviv keeps the plain render.
   the old town (`oldTown`) has older, darker tile.
 - Look: styled, preset "cilento" (`styles.ts`): warm plaster palettes, short eaves, the poland preset's detail
   without its orthophoto features.
-- PST and CTR are downloaded by hand (no API): from the [Banca Dati PST](https://sim.mase.gov.it/pst/) the DTM and
-  DSM First 2×2 m sheets over the area, unzipped (GeoTIFF) into `data/raw/pst/extracted/`; from
-  [geomaps.regione.campania.it](https://geomaps.regione.campania.it) (`PRODOTTI_CARTOGRAFICI`) the `DTM_ASC_5K`
-  sheets into `data/raw/ctr2020/extracted/dtm/*.asc` and each comune's `DBT_5k_COMUNI` into
-  `data/raw/ctr2020/extracted/dbt/<comune>/` (the `DBT` folder, at any depth below it).
+- `fetch` downloads PST and CTR where they are missing (`sources/campania.fetch.ts`, no login): the PST 2 m DTM and
+  DSM First sheets over the area through the [Banca Dati PST](https://sim.mase.gov.it/pst/)'s own download API
+  into `data/raw/pst/extracted/`; each comune's CTR 2020 `DTM_5k.zip` and `DBT_5K.zip` from its folder on the
+  Regione's SharePoint (the guest link in the download index of
+  [geomaps.regione.campania.it](https://geomaps.regione.campania.it)) into `data/raw/ctr2020/extracted/dtm/*.asc`
+  and `data/raw/ctr2020/extracted/dbt/<comune>/`. Both are shared raw data, downloaded once.
 - Areas: `agropoli` (the town, ~6 × 6 km: Trentova to the north end of the lungomare) and `agropoli-borgo` (a test
   patch: the castle, the Borgo Medievale and the Porta Monumentale).
 - The map is the realistic view (`render --real`, into `render-real/`); the plain render is the raw view (`P`).
